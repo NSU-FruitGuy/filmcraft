@@ -17,7 +17,7 @@ import (
 // The AI engine's Python environment, built by uv inside the portable folder:
 //
 //	runtime\python    Python 3.12 (uv-managed, from python-build-standalone)
-//	runtime\venv      the engine's packages, exactly as locked in ai\requirements-windows-cu128.txt
+//	runtime\venv      the engine's packages, exactly as locked in ai\requirements-windows-cuda.txt
 //	runtime\uv-cache  downloads (safe to delete afterwards)
 //
 // The lock file is the one CI compiled and tested; installed.json records its SHA-256 so a
@@ -25,7 +25,7 @@ import (
 
 const (
 	pythonVersion = "3.12"
-	torchIndex    = "https://download.pytorch.org/whl/cu128"
+	torchIndex    = "https://download.pytorch.org/whl/cu132"
 	expectedBytes = 9_000_000_000 // downloads plus unpacked packages, for the progress bar
 )
 
@@ -41,7 +41,7 @@ type installer struct {
 }
 
 func (in *installer) lockFile() string {
-	return in.l.path("ai", "requirements-windows-cu128.txt")
+	return in.l.path("ai", "requirements-windows-cuda.txt")
 }
 
 func (in *installer) uv() string {
@@ -207,7 +207,7 @@ func (in *installer) run() error {
 		return fmt.Errorf("system\\bin\\uv.exe is missing from the portable folder")
 	}
 	if !fileExists(in.lockFile()) {
-		return fmt.Errorf("ai\\requirements-windows-cu128.txt is missing from the portable folder")
+		return fmt.Errorf("ai\\requirements-windows-cuda.txt is missing from the portable folder")
 	}
 	_ = os.MkdirAll(in.l.path("runtime"), 0o755)
 	_ = os.Remove(in.l.path("runtime", "installed.json"))
@@ -224,7 +224,7 @@ func (in *installer) run() error {
 			return err
 		}
 	}
-	in.set("Downloading PyTorch (CUDA 12.8) and the AI libraries, about 5 GB", 10)
+	in.set("Downloading PyTorch (CUDA 13.2) and the AI libraries, about 5 GB", 10)
 	if err := in.exec(10, 92, true, in.uv(), "pip", "sync",
 		"--python", in.l.engine.python(),
 		"--require-hashes",

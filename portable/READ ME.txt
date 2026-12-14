@@ -62,7 +62,8 @@ Enhance Speech.
 WHAT YOU NEED
 -------------
   * Windows 10 or 11, 64-bit.
-  * For the AI tools, an NVIDIA graphics card with a current driver. AI Extend Clip wants
+  * For the AI tools, an NVIDIA graphics card (RTX 20 series or newer) with an up-to-date
+    driver: the AI engine uses PyTorch built for CUDA 13.2. AI Extend Clip wants
     12 GB or more of graphics memory (16 GB is comfortable) and 32 GB of system memory.
     Without an NVIDIA card the tools still run, on the processor, very slowly.
   * Disk space: FilmCraft about 0.3 GB, the AI engine about 9 GB, models up to 20 GB.

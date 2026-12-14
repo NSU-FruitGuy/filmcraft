@@ -3,7 +3,7 @@
 #  check      compile the engine and the UI on Linux first (fast feedback on the Rust changes) and
 #             run the AI-menu unit tests
 #  ai-engine  compile ai/requirements.in into the exact, hashed package set the portable app
-#             installs (PyTorch from the CUDA 12.8 index), install that set on Windows and run the
+#             installs (PyTorch from the CUDA 13.2 index), install that set on Windows and run the
 #             engine's tests with it: real RIFE weights, diffusers' real Wan VACE pipeline on tiny
 #             random components, RT-DETR and YuNet
 #  build      release-build FilmCraft for x86_64 Windows, build the launcher, assemble and zip the
@@ -26,7 +26,7 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: 0
-  TORCH_INDEX: https://download.pytorch.org/whl/cu128
+  TORCH_INDEX: https://download.pytorch.org/whl/cu132
 
 jobs:
   check:
@@ -69,13 +69,19 @@ jobs:
           uv pip compile portable/ai/requirements.in
           --python-version 3.12 --python-platform x86_64-pc-windows-msvc
           --extra-index-url $env:TORCH_INDEX --index-strategy unsafe-best-match
-          --generate-hashes -o requirements-windows-cu128.txt
+          --generate-hashes -o requirements-windows-cuda.txt
+      - name: The lock must carry CUDA builds of PyTorch (not CPU-only ones)
+        shell: pwsh
+        run: |
+          $lines = Select-String -Path requirements-windows-cuda.txt -Pattern '^(torch|torchvision)==\S+' | ForEach-Object { $_.Line }
+          $lines
+          if (@($lines | Where-Object { $_ -match '\+cu13' }).Count -ne 2) { throw "PyTorch in the lock is not a CUDA 13 build: $lines" }
       - name: Install exactly that set (as the portable app does)
         shell: pwsh
         run: |
           uv python install 3.12
           uv venv .venv --python 3.12
-          uv pip sync --python .venv\Scripts\python.exe --require-hashes --index-strategy unsafe-best-match --extra-index-url $env:TORCH_INDEX requirements-windows-cu128.txt
+          uv pip sync --python .venv\Scripts\python.exe --require-hashes --index-strategy unsafe-best-match --extra-index-url $env:TORCH_INDEX requirements-windows-cuda.txt
       - name: Engine self-test
         shell: pwsh
         run: |
@@ -88,7 +94,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: ai-lock
-          path: requirements-windows-cu128.txt
+          path: requirements-windows-cuda.txt
           if-no-files-found: error
 
   build:
@@ -158,7 +164,7 @@ jobs:
             if ($inPkg -and $line -match '^\s*version\s*=\s*"([^"]+)"') { $ver = $Matches[1]; break }
           }
           ./portable/package.ps1 -Bin target\x86_64-pc-windows-msvc\release -Launcher "$env:RUNNER_TEMP\launcher" -Uv $uv `
-            -Lock "$env:RUNNER_TEMP\lock\requirements-windows-cu128.txt" -Version "$ver-ai1" -Out "$env:RUNNER_TEMP\dist"
+            -Lock "$env:RUNNER_TEMP\lock\requirements-windows-cuda.txt" -Version "$ver-ai1" -Out "$env:RUNNER_TEMP\dist"
       - uses: actions/upload-artifact@v4
         with:
           name: FilmCraft-AI-Portable-windows-x64

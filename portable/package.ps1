@@ -5,7 +5,7 @@
 .PARAMETER Bin      Folder with the release filmcraft.exe and filmcraft-cli.exe.
 .PARAMETER Launcher Folder with FilmCraft.exe (GUI launcher) and FilmCraft-console.exe.
 .PARAMETER Uv       Path to uv.exe.
-.PARAMETER Lock     The compiled, CI-tested requirements-windows-cu128.txt.
+.PARAMETER Lock     The compiled, CI-tested requirements-windows-cuda.txt.
 .PARAMETER Version  Version string for the zip name.
 .PARAMETER Out      Output folder for the zip.
 #>
@@ -48,7 +48,7 @@ Set-Content -Encoding ascii -Path "$Stage\FilmCraft.bat" -Value @(
 Copy-Item -Recurse (Join-Path $PSScriptRoot 'ai\fcai') "$Stage\ai\fcai"
 Copy-Item -Recurse (Join-Path $PSScriptRoot 'ai\tests') "$Stage\ai\tests"
 Copy-Item (Join-Path $PSScriptRoot 'ai\requirements.in') "$Stage\ai\requirements.in"
-Copy-Item $Lock "$Stage\ai\requirements-windows-cu128.txt"
+Copy-Item $Lock "$Stage\ai\requirements-windows-cuda.txt"
 Get-ChildItem -Recurse -Directory -Filter __pycache__ $Stage | Remove-Item -Recurse -Force
 
 Copy-Item (Join-Path $PSScriptRoot 'READ ME.txt') "$Stage\READ ME.txt"

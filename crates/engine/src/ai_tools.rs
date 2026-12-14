@@ -134,17 +134,25 @@ struct Client {
 
 impl Client {
     fn from_env() -> std::result::Result<Self, String> {
+        #[cfg(test)]
+        if let Some((url, token)) = lock(&TEST_ENGINE).clone() {
+            return Self::parse(&url, token);
+        }
         let url = std::env::var("FILMCRAFT_AI_URL")
             .ok()
             .filter(|u| !u.trim().is_empty())
             .ok_or_else(|| "the AI tools run in FilmCraft AI Portable: start FilmCraft with FilmCraft.exe in the portable folder".to_string())?;
+        Self::parse(&url, std::env::var("FILMCRAFT_AI_TOKEN").unwrap_or_default())
+    }
+
+    fn parse(url: &str, token: String) -> std::result::Result<Self, String> {
         let rest = url.trim().trim_end_matches('/').strip_prefix("http://").ok_or("FILMCRAFT_AI_URL must be an http:// address on this computer")?;
         let (host, port) = rest.rsplit_once(':').ok_or("FILMCRAFT_AI_URL needs a port")?;
         let port: u16 = port.parse().map_err(|_| "FILMCRAFT_AI_URL has a bad port".to_string())?;
         if !matches!(host, "127.0.0.1" | "localhost" | "[::1]") {
             return Err("the AI engine must run on this computer (127.0.0.1)".into());
         }
-        Ok(Self { host: host.into(), port, token: std::env::var("FILMCRAFT_AI_TOKEN").unwrap_or_default() })
+        Ok(Self { host: host.into(), port, token })
     }
 
     fn call(&self, method: &str, path: &str, body: Option<&Value>, timeout: Duration) -> std::result::Result<(u16, Value), String> {
@@ -199,6 +207,16 @@ fn parse_response(raw: &[u8]) -> std::result::Result<(u16, Value), String> {
 
 fn engine_error(v: &Value, status: u16) -> String {
     v["error"].as_str().or(v["message"].as_str()).map(str::to_string).unwrap_or_else(|| format!("the AI engine answered {status}"))
+}
+
+/// Tests point the AI menu at a stand-in engine here (the environment is process-wide and
+/// setting it needs `unsafe` in edition 2024).
+#[cfg(test)]
+static TEST_ENGINE: Mutex<Option<(String, String)>> = Mutex::new(None);
+
+#[cfg(test)]
+pub(crate) fn set_test_engine(url: &str, token: &str) {
+    *lock(&TEST_ENGINE) = Some((url.to_string(), token.to_string()));
 }
 
 // ============================================================================ jobs
