@@ -255,15 +255,33 @@ def _download_hf(spec: dict, d: pathlib.Path, report, job: Job | None) -> None:
 
 
 # ------------------------------------------------------------------------------- runtime bits
-def device():
+def torch_mod():
+    """PyTorch, made safe for computers without an NVIDIA driver.
+
+    The CUDA builds of PyTorch crash (access violation) in torch.cuda.is_current_stream_capturing()
+    when no CUDA driver is present, and transformers calls it while encoding prompts. Without a
+    CUDA device nothing can be capturing, so the answer is False."""
     import torch
+
+    if not getattr(torch, "_fcai_safe", False):
+        try:
+            if not torch.cuda.is_available():
+                torch.cuda.is_current_stream_capturing = lambda: False
+        except Exception:  # noqa: BLE001
+            pass
+        torch._fcai_safe = True
+    return torch
+
+
+def device():
+    torch = torch_mod()
 
     return torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
 
 
 def gpu_info() -> dict:
     try:
-        import torch
+        torch = torch_mod()
 
         if torch.cuda.is_available():
             p = torch.cuda.get_device_properties(0)

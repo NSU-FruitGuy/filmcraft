@@ -39,7 +39,7 @@ class Faces:
 
 class People:
     def __init__(self, path: str):
-        import torch
+        torch = models.torch_mod()
         from transformers import AutoImageProcessor, AutoModelForObjectDetection
 
         self.torch = torch

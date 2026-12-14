@@ -59,7 +59,7 @@ def context_indices(n_have: int, fps: float) -> list[int]:
 
 
 def load_pipeline():
-    import torch
+    torch = models.torch_mod()
     from diffusers import AutoencoderKLWan, UniPCMultistepScheduler, WanVACEPipeline
 
     path = str(models.path_of(MODEL_ID))
@@ -148,7 +148,7 @@ def run(job: Job, req: dict, pipe_factory=None, interp_factory=None) -> dict:
     else:
         pipe = pipe_factory()
 
-    import torch
+    torch = models.torch_mod()
 
     steps = int(req.get("steps", 30))
     seed = int(req.get("seed", 0))
