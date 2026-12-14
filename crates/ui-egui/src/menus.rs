@@ -657,11 +657,12 @@ fn in_background(id: &str, params: &mut Value) {
 /// (which makes the empty project a project), the recent and recovered projects, and the app's settings, appearance,
 /// shortcuts, queries and help. Every other command acts on a project.
 pub(crate) fn runs_without_project(id: &str) -> bool {
-    const FILE: [&str; 18] = [
+    const FILE: [&str; 19] = [
         "file.newProject",
         "file.newProjectFromTemplate",
         "file.templates",
         "file.open",
+        "file.openPremiere",
         "file.openDemoProject",
         "file.recentProjects",
         "file.removeRecent",
@@ -1366,6 +1367,7 @@ fn route_command(
             || (id == "file.saveAs" && params.get("path").is_none())
             || (id == "file.saveCopy" && params.get("path").is_none())
             || (id == "file.open" && params.get("path").is_none())
+            || (id == "file.openPremiere" && params.get("path").is_none())
             || (id == "file.save" && params.get("path").is_none() && app.session.path.is_none())
             || (id == "captions.import" && params.get("path").is_none())
             || (id == "graphics.newFromFile" && params.get("path").is_none())

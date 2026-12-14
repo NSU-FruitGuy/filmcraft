@@ -31,6 +31,9 @@ pub(crate) fn meta(command: &str) -> Option<(&'static str, &'static str, &'stati
         "help.systemCompatibilityReport" => (tl!("System Compatibility Report"), "systemReport", tl!("Close")),
         "file.newColorMatte" => (tl!("New Color Matte"), "colorMatte", tl!("OK")),
         "project.matteColor" => (tl!("Color Matte Color"), "matteColor", tl!("OK")),
+        "ai.extendClip" => (tl!("AI Extend Clip"), "aiExtendClip", tl!("Extend")),
+        "ai.smoothCut" => (tl!("AI Smooth Cut"), "aiSmoothCut", tl!("Render")),
+        "ai.reframe" => (tl!("AI Reframe"), "aiReframe", tl!("Analyze")),
         _ => return None,
     })
 }
@@ -53,6 +56,9 @@ fn dialog_command(id: &str) -> Option<&'static str> {
         "markers.addFlashCue" => "markers.addFlashCue",
         "file.newColorMatte" => "file.newColorMatte",
         "project.matteColor" => "project.matteColor",
+        "ai.extendClip" => "ai.extendClip",
+        "ai.smoothCut" => "ai.smoothCut",
+        "ai.reframe" => "ai.reframe",
         _ => return None,
     })
 }
@@ -166,6 +172,9 @@ fn defaults(app: &mut FilmcraftApp, cmd: &str, bin: Option<Option<u64>>) -> Resu
             json!({"sequence":s.state.active_sequence.and_then(|q| s.project.item(q)).map(|i| i.name.clone()).unwrap_or_default()}),
         ),
         "clip.sceneEditDetection" => (json!({"applyCuts":true,"createSubclips":false,"generateMarkers":false,"sensitivity":50.0}), Value::Null),
+        "ai.extendClip" => (json!({"edge":"end","seconds":2.0,"video":true,"audio":true,"prompt":"","allowDownload":true}), Value::Null),
+        "ai.smoothCut" => (json!({"frames":12,"allowDownload":true}), Value::Null),
+        "ai.reframe" => (json!({"aspect":"9:16","preset":"default","people":true,"allowDownload":true}), Value::Null),
         "sequence.normalizeMixTrack" => (json!({"db":0.0}), Value::Null),
         "sequence.simplify" => (
             json!({"name":s.state.active_sequence.and_then(|q| s.project.item(q)).map(|i| tlf!("{name} (Simplified)", name=i.name)).unwrap_or_default(),"removeDisabled":true,"removeEmptyTracks":true,"closeGaps":false,"moveClipsDown":false,"removeVideoEffects":false,"removeAudioEffects":false,"removeText":false,"keep":"both"}),
@@ -380,6 +389,46 @@ fn params_for(cmd: &str, info: &Value, fields: &DialogFields) -> Vec<Param> {
             check("ignoreAudio", tl!("Ignore Audio")),
             check("ignoreVideo", tl!("Ignore Video")),
         ],
+        "ai.extendClip" => vec![
+            Param::content_line(
+                "about",
+                tl!(
+                    "New frames come from Wan 2.1 VACE 1.3B (Apache-2.0) on this computer; ambience and room tone continue from the clip's own sound. The first run downloads the model (about 19 GB)."
+                ),
+            ),
+            choice("edge", tl!("Extend"), &[("end", tl!("End of clip")), ("start", tl!("Start of clip"))], true),
+            Param::number("seconds", tl!("Duration (seconds)"), 2.0, 0.5, 1).bounds(Some(0.5), Some(10.0)),
+            check("video", tl!("Video")),
+            check("audio", tl!("Audio (ambience and room tone)")),
+            text("prompt", tl!("What happens next (optional)")),
+            check("allowDownload", tl!("Download the models if they are missing")),
+        ],
+        "ai.smoothCut" => vec![
+            Param::content_line(
+                "about",
+                tl!("Smooths the jump cut next to the selected clip with RIFE frame interpolation. The morph goes on the track above the cut."),
+            ),
+            integer("frames", tl!("Duration"), 2, 120, UnitKind::Frames),
+            check("allowDownload", tl!("Download the model if it is missing")),
+        ],
+        "ai.reframe" => vec![
+            Param::content_line("about", tl!("Tracks faces, people or the most salient subject and keyframes Auto Reframe to follow it.")),
+            choice(
+                "aspect",
+                tl!("Target Aspect"),
+                &[
+                    ("sequence", tl!("Sequence")),
+                    ("9:16", tl!("Vertical 9:16")),
+                    ("1:1", tl!("Square 1:1")),
+                    ("4:5", tl!("Vertical 4:5")),
+                    ("16:9", tl!("Horizontal 16:9")),
+                ],
+                false,
+            ),
+            choice("preset", tl!("Motion Preset"), &[("slower", tl!("Slower Motion")), ("default", tl!("Default")), ("faster", tl!("Faster Motion"))], false),
+            check("people", tl!("Also detect people (not just faces)")),
+            check("allowDownload", tl!("Download the models if they are missing")),
+        ],
         "clip.sceneEditDetection" => vec![
             check("applyCuts", tl!("Apply a cut at each detected cut point")),
             check("createSubclips", tl!("Create a bin of subclips from each detected cut point")),
@@ -492,6 +541,9 @@ fn run(app: &mut FilmcraftApp, command: &str, mut p: Value) -> Result<Option<Str
     }
     if command == "clip.sceneEditDetection" {
         app.ui.status = tl!("Scene Edit Detection: analysing in the background (see Progress)").into();
+    }
+    if command.starts_with("ai.") {
+        app.ui.status = tl!("AI tool running in the background (see Progress); the result is placed when it is done").into();
     }
     Ok(None)
 }

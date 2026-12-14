@@ -1,0 +1,181 @@
+# FilmCraft AI Portable for Windows (this fork's build).
+#
+#  check      compile the engine and the UI on Linux first (fast feedback on the Rust changes) and
+#             run the AI-menu unit tests
+#  ai-engine  compile ai/requirements.in into the exact, hashed package set the portable app
+#             installs (PyTorch from the CUDA 12.8 index), install that set on Windows and run the
+#             engine's tests with it: real RIFE weights, diffusers' real Wan VACE pipeline on tiny
+#             random components, RT-DETR and YuNet
+#  build      release-build FilmCraft for x86_64 Windows, build the launcher, assemble and zip the
+#             portable folder (artifact "FilmCraft-AI-Portable-windows-x64")
+name: FilmCraft AI Portable (Windows)
+
+on:
+  push:
+    branches: [filmcraft-ai-portable]
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: portable-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  TORCH_INDEX: https://download.pytorch.org/whl/cu128
+
+jobs:
+  check:
+    name: Compile check and AI-menu tests (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Linux libraries for the UI crate
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libxkbcommon-dev libwayland-dev libx11-dev libxrandr-dev libxi-dev libgl1-mesa-dev libasound2-dev libdbus-1-dev pkg-config
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: portable-check
+      - name: Format of the changed crates
+        run: cargo fmt -p filmcraft-engine -p filmcraft-ui-egui -p filmcraft-render -p filmcraft-project -- --check
+      - name: Compile
+        run: cargo check --locked -p filmcraft-engine -p filmcraft-ui-egui
+      - name: AI-menu and command-table tests
+        run: cargo test --locked -p filmcraft-engine --lib -- ai_tools named_targets
+
+  ai-engine:
+    name: AI engine packages and tests (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      UV_CACHE_DIR: ${{ runner.temp }}\uv-cache
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v6
+      - name: Compile the locked package set
+        shell: pwsh
+        run: >
+          uv pip compile portable/ai/requirements.in
+          --python-version 3.12 --python-platform x86_64-pc-windows-msvc
+          --extra-index-url $env:TORCH_INDEX --index-strategy unsafe-best-match
+          --generate-hashes -o requirements-windows-cu128.txt
+      - name: Install exactly that set (as the portable app does)
+        shell: pwsh
+        run: |
+          uv python install 3.12
+          uv venv .venv --python 3.12
+          uv pip sync --python .venv\Scripts\python.exe --require-hashes --index-strategy unsafe-best-match --extra-index-url $env:TORCH_INDEX requirements-windows-cu128.txt
+      - name: Engine self-test
+        shell: pwsh
+        run: |
+          $env:PYTHONPATH = "$pwd\portable\ai"
+          .venv\Scripts\python.exe -m fcai selftest
+      - name: Engine tests without models
+        run: .venv\Scripts\python.exe -I portable/ai/tests/test_local.py
+      - name: Engine tests with the real libraries and small models
+        run: .venv\Scripts\python.exe -I portable/ai/tests/test_ci.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ai-lock
+          path: requirements-windows-cu128.txt
+          if-no-files-found: error
+
+  build:
+    name: Build and package (Windows x64)
+    needs: [check, ai-engine]
+    runs-on: windows-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check out craft-fonts
+        uses: storytold/craft-common-actions/actions/checkout-craft-fonts@main
+        with:
+          ref: b076417b5880bd4154bd22f00695b1d28c6bea83
+      - uses: storytold/craft-common-actions/actions/checkout-craft-i18n@main
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: portable-windows
+      - name: Build FilmCraft (release, static C runtime)
+        shell: pwsh
+        env:
+          CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
+          FILMCRAFT_REQUIRE_WINRES: "1"
+          FILMCRAFT_BUILD_CHANNEL: stable
+          CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
+          CRAFT_FONTS_REQUIRED: "1"
+        run: |
+          $env:FILMCRAFT_BUILD_SHA = (git rev-parse HEAD).Trim()
+          cargo build --release --locked -p filmcraft -p filmcraft-cli --features filmcraft/neural-voices --target x86_64-pc-windows-msvc
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+          cache: false
+      - name: Build the launcher
+        shell: pwsh
+        working-directory: portable/launcher
+        env:
+          GOOS: windows
+          GOARCH: amd64
+          CGO_ENABLED: "0"
+        run: |
+          go vet ./...
+          go build -trimpath -ldflags "-H=windowsgui -s -w" -o "$env:RUNNER_TEMP\launcher\FilmCraft.exe" .
+          go build -trimpath -tags console -ldflags "-s -w" -o "$env:RUNNER_TEMP\launcher\FilmCraft-console.exe" .
+      - name: Get uv for the portable folder
+        shell: pwsh
+        run: |
+          $zip = "$env:RUNNER_TEMP\uv.zip"
+          Invoke-WebRequest -Uri https://github.com/astral-sh/uv/releases/latest/download/uv-x86_64-pc-windows-msvc.zip -OutFile $zip
+          Expand-Archive $zip -DestinationPath "$env:RUNNER_TEMP\uv" -Force
+          Get-ChildItem -Recurse "$env:RUNNER_TEMP\uv" | Select-Object FullName, Length
+      - uses: actions/download-artifact@v4
+        with:
+          name: ai-lock
+          path: ${{ runner.temp }}/lock
+      - name: Assemble and zip the portable folder
+        shell: pwsh
+        run: |
+          $uv = (Get-ChildItem -Recurse "$env:RUNNER_TEMP\uv" -Filter uv.exe | Select-Object -First 1).FullName
+          $inPkg = $false; $ver = $null
+          foreach ($line in Get-Content -LiteralPath 'Cargo.toml') {
+            if ($line -match '^\s*\[') { $inPkg = ($line.Trim() -eq '[workspace.package]'); continue }
+            if ($inPkg -and $line -match '^\s*version\s*=\s*"([^"]+)"') { $ver = $Matches[1]; break }
+          }
+          ./portable/package.ps1 -Bin target\x86_64-pc-windows-msvc\release -Launcher "$env:RUNNER_TEMP\launcher" -Uv $uv `
+            -Lock "$env:RUNNER_TEMP\lock\requirements-windows-cu128.txt" -Version "$ver-ai1" -Out "$env:RUNNER_TEMP\dist"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FilmCraft-AI-Portable-windows-x64
+          path: ${{ runner.temp }}/dist/*.zip
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+      - name: Smoke test (the AI menu and Premiere commands are in the build)
+        shell: pwsh
+        run: |
+          $root = "$env:RUNNER_TEMP\dist\FilmCraft AI Portable"
+          & "$root\app\filmcraft-cli.exe" --version
+          & "$root\app\filmcraft-cli.exe" commands --json | Out-File "$env:RUNNER_TEMP\commands.json"
+          $cmds = Get-Content "$env:RUNNER_TEMP\commands.json" -Raw
+          foreach ($id in 'ai.extendClip', 'ai.smoothCut', 'ai.reframe', 'ai.setup', 'file.openPremiere') {
+            if ($cmds -notmatch [regex]::Escape("`"$id`"")) { throw "command $id is missing from the build" }
+            Write-Output "ok command $id"
+          }

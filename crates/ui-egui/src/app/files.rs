@@ -165,7 +165,11 @@ impl FilmcraftApp {
             "file.open" => {
                 // where the system's type database lacks `.fcproj`, "All files" keeps saved projects reachable
                 // By reference: a browser answers with the file's handle, which opens like a dropped project.
-                let request = PickRequest::open("project").filter(tl!("FilmCraft Project"), &["fcproj"]).filter(tl!("All files"), &["*"]).by_reference();
+                let request = PickRequest::open("project")
+                    .filter(tl!("FilmCraft Project"), &["fcproj"])
+                    .filter(tl!("Premiere Pro Project"), &["prproj"])
+                    .filter(tl!("All files"), &["*"])
+                    .by_reference();
                 let ctx = ctx.clone();
                 self.pick_by_reference(
                     request,
@@ -180,6 +184,19 @@ impl FilmcraftApp {
                     // a picked project opens: its handles are not in `pending_import`, so the intake opens it
                     forward_handles,
                 )
+            }
+            // File ▸ Open Premiere Pro Project… (FilmCraft AI Portable): opens as a new, unsaved project
+            "file.openPremiere" => {
+                let request = PickRequest::open("project").filter(tl!("Premiere Pro Project"), &["prproj"]).filter(tl!("All files"), &["*"]);
+                let ctx = ctx.clone();
+                self.pick(request, move |app, picked| {
+                    let Some(path) = picked_paths(&picked).into_iter().next() else { return };
+                    let r = match panels::save_prompts::ask_before_open(app, &ctx, &path, false, Vec::new()) {
+                        Some(asked) => asked,
+                        None => app.session.execute("file.open", json!({"path": path})).map_err(|e| e.to_string()),
+                    };
+                    report(app, r);
+                })
             }
             "graphics.newFromFile" => {
                 let exts: Vec<&str> = filmcraft_media::STILL_EXTENSIONS.iter().chain(filmcraft_media::VIDEO_EXTENSIONS).copied().collect();

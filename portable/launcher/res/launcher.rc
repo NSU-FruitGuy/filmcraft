@@ -1,0 +1,25 @@
+1 ICON "../../../assets/app-icon/filmcraft.ico"
+1 24 "launcher.manifest"
+1 VERSIONINFO
+FILEVERSION 1,0,0,0
+PRODUCTVERSION 1,0,0,0
+FILEOS 0x40004
+FILETYPE 0x1
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "CompanyName", "FilmCraft AI Portable"
+      VALUE "FileDescription", "FilmCraft AI Portable launcher"
+      VALUE "FileVersion", "1.0.0"
+      VALUE "ProductName", "FilmCraft AI Portable"
+      VALUE "ProductVersion", "1.0.0"
+      VALUE "OriginalFilename", "FilmCraft.exe"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END

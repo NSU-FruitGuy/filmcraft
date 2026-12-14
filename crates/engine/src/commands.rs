@@ -2123,6 +2123,10 @@ fn build() -> Vec<CommandSpec> {
         }),
         cmd!("file.open", "Open Project…", ["File"], Some("Cmd+O"), r#"{"path":str,"force":bool?}"#, always, |s, p| {
             let path = str_p(p, "path").ok_or_else(|| bad("file.open", "need `path`"))?.to_string();
+            // a Premiere Pro project opens as a new, unsaved FilmCraft project (FilmCraft AI Portable)
+            if path.to_ascii_lowercase().ends_with(".prproj") {
+                return crate::ai_tools::open_premiere(s, &path, bool_p(p, "force").unwrap_or(false));
+            }
             open_project(s, &path, bool_p(p, "force").unwrap_or(false))
         }),
         cmd!("file.recover", "Recover Unsaved Changes…", ["File"], None, r#"{"id":str?}"#, has_recovery, |s, p| recover(s, str_p(p, "id"))),

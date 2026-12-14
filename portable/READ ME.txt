@@ -1,0 +1,108 @@
+FilmCraft AI Portable (Windows)
+===============================
+
+FilmCraft, the open-source video editor, built from its current source with two additions:
+
+  * an AI menu of local, open-source AI tools, and
+  * File > Open Premiere Pro Project..., which opens a .prproj file as a new FilmCraft project.
+
+Everything lives in this folder. Nothing is installed into Windows and nothing is uploaded.
+
+
+START
+-----
+Double-click FilmCraft.exe.
+
+If Windows or an antivirus check blocks FilmCraft.exe, double-click FilmCraft.bat instead. It
+starts the same program and shows its log in a small window.
+
+The first time, an "AI Setup" window opens beside FilmCraft. Choose Install to get the AI engine
+(about 5 GB, once), or Not now to edit without the AI tools. FilmCraft works fully either way.
+Open the setup window again later with AI > AI Models & Setup...
+
+
+THE AI MENU
+-----------
+AI Extend Clip...
+    Select a clip, choose AI Extend Clip, and pick the end (or the start), a length (0.5 to 10
+    seconds), video and/or audio, and an optional sentence about what happens next.
+    - Video: new frames from Wan 2.1 VACE 1.3B (Apache-2.0), conditioned on the clip's last
+      second, colour-matched to the clip and retimed to the sequence frame rate with RIFE.
+    - Audio: the clip's room tone and ambience continue (best for ambience, not for dialogue
+      or music).
+    The new media goes into the "AI Generated" bin and onto the timeline right after the clip
+    (or on the first free track above it when that space is taken).
+
+AI Smooth Cut...
+    Select a clip next to a jump cut. A short morph across the cut (RIFE frame interpolation)
+    is rendered and placed on the track above the cut, so a speaker's head glides instead of
+    jumping. Both clips need the same frame size.
+
+AI Reframe...
+    Select one or more clips. Faces (YuNet), people (RT-DETR) or the most noticeable subject are
+    tracked, and the clip's Auto Reframe effect (added if missing, Subject Tracking set to "AI
+    Track") is keyframed to keep them in frame for the target shape (9:16, 1:1, 4:5, 16:9 or
+    the sequence's). Adjust the keyframes in Effect Controls like any others.
+
+AI Models & Setup...
+    Install or repair the AI engine, see your graphics card, download models ahead of time.
+
+The tools run in the background: watch the Progress panel, and cancel there. The first use
+of each tool downloads its model (sizes are shown in AI Setup):
+    Wan 2.1 VACE 1.3B    about 19 GB   AI Extend Clip (video)
+    RIFE 4.25            25 MB         AI Smooth Cut, AI Extend Clip timing
+    YuNet                0.2 MB        AI Reframe
+    RT-DETR R50          172 MB        AI Reframe
+
+Already part of FilmCraft (no download): Color Match, Remix, Essential Sound with ducking,
+Morph Cut, Auto Reframe, Scene Edit Detection, Speech to Text, text-based editing and
+Enhance Speech.
+
+
+WHAT YOU NEED
+-------------
+  * Windows 10 or 11, 64-bit.
+  * For the AI tools, an NVIDIA graphics card with a current driver. AI Extend Clip wants
+    12 GB or more of graphics memory (16 GB is comfortable) and 32 GB of system memory.
+    Without an NVIDIA card the tools still run, on the processor, very slowly.
+  * Disk space: FilmCraft about 0.3 GB, the AI engine about 9 GB, models up to 20 GB.
+  * An internet connection for the one-time AI install and model downloads.
+
+
+PREMIERE PRO PROJECTS
+---------------------
+File > Open Premiere Pro Project... (or File > Open, choosing a .prproj) opens the project as a
+new, unsaved FilmCraft project: bins, sequences, clips, effects that FilmCraft has, markers.
+Save it to keep it as a .fcproj; the .prproj is never changed. File > Import also takes a .prproj
+into the project you have open. Media is found where the Premiere project says it is; move the
+project and its media together, or use FilmCraft's relink when files show as offline.
+
+
+WHERE THINGS GO
+---------------
+  app\         FilmCraft (app\data holds its settings, presets, logs and recovery files)
+  ai\          the AI engine's source
+  runtime\     Python and the AI engine's packages (made by AI Setup)
+  models\      downloaded models (delete a folder to free space; it downloads again)
+  system\      the launcher's helpers, logs (system\logs) and state
+AI results are saved next to a saved project, in a "<project name> AI Media" folder, or in
+app\data\ai-media for a project that is not saved yet.
+
+
+UPDATING
+--------
+Unzip a newer FilmCraft AI Portable over this folder (keep runtime\ and models\). AI Setup shows
+"Update available" when the AI engine needs new packages. If you put an official FilmCraft build
+into app\ instead, it starts and edits normally, but has no AI menu.
+
+
+TROUBLESHOOTING
+---------------
+  * "The AI tools are not installed yet": choose Install in the AI Setup window.
+  * An install that fails: choose Try again; system\logs\install.log says why. Corporate
+    networks may block the Python package servers.
+  * A tool that fails: the message appears in FilmCraft; system\logs\engine.log has details.
+  * Out of graphics memory: close other GPU programs (ComfyUI, games) and try a shorter
+    extension.
+
+Licences: licenses\ (FilmCraft is MIT or Apache-2.0; third-party notices are listed there).

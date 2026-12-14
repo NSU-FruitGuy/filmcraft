@@ -198,7 +198,10 @@ pub fn auto_reframe(img: &mut Image, e: &EffectInstance, cx: &FxCtx) {
         None => (zoom, (target.0.min(lw) / zoom, target.1.min(lh) / zoom), (lw / 2.0, lh / 2.0)),
     };
     let (half, step) = [(1.0, 0.25), (0.5, 0.125), (0.15, 0.05)][chv(e, "preset").min(2) as usize];
+    // AI Track: the subject is the layer centre moved by the keyframed Reframe Offset
+    let ai_track = chv(e, "tracking") == 1;
     let subject = match cx.env {
+        _ if ai_track => (0.5, 0.5),
         Some(env) => {
             let key = env.clip_key();
             let fps = env.frame_rate().max(1.0);

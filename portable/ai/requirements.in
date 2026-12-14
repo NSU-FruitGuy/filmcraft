@@ -1,0 +1,18 @@
+# FilmCraft AI engine: direct dependencies. CI compiles this into
+# requirements-windows-cu128.txt (exact versions + hashes, torch from the CUDA 12.8 index, which
+# covers RTX 50-series "Blackwell" GPUs) and tests that exact set; the portable app installs it.
+torch>=2.7
+torchvision>=0.22
+diffusers==0.43.0
+transformers>=4.51
+accelerate>=1.6
+huggingface_hub>=0.30
+safetensors>=0.4
+sentencepiece>=0.2
+protobuf>=4
+ftfy>=6
+opencv-python-headless>=4.10
+numpy>=1.26
+pillow>=10
+truststore>=0.9
+certifi

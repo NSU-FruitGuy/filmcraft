@@ -657,6 +657,8 @@ pub(super) fn defs() -> Vec<EffectDef> {
                 pt("offset", "Reframe Offset", 0.0, 0.0),
                 fs("zoom", "Reframe Zoom", 100.0, (100.0, 400.0), (100.0, 200.0), "%", 1),
                 ch("aspect", "Target Aspect", &["Sequence", "Vertical 9:16", "Square 1:1", "Vertical 4:5", "Horizontal 16:9"], 0),
+                // AI ▸ AI Auto Reframe (FilmCraft AI Portable) writes the tracked subject into Reframe Offset
+                ch("tracking", "Subject Tracking", &["Saliency", "AI Track (keyframed)"], 0),
             ],
         ),
         video(
