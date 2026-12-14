@@ -296,9 +296,10 @@ if __name__ == "__main__":
     failed = 0
     for name, fn in list(globals().items()):
         if name.startswith("test_") and callable(fn):
+            print(f"run  {name}", flush=True)
             try:
                 fn()
-                print(f"ok   {name}")
+                print(f"ok   {name}", flush=True)
             except Exception as e:  # noqa: BLE001
                 failed += 1
                 import traceback
