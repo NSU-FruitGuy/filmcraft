@@ -58,8 +58,6 @@ jobs:
     name: AI engine packages and tests (Windows)
     runs-on: windows-latest
     timeout-minutes: 90
-    env:
-      UV_CACHE_DIR: ${{ runner.temp }}\uv-cache
     steps:
       - uses: actions/checkout@v4
         with:
